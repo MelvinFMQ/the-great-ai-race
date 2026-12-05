@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Great AI Race (2026–2035) — Playful Civ 5 AI Strategy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes waveBar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+    .wave-bar { transform-origin: bottom; animation: waveBar 0.65s ease-in-out infinite; }
+    @keyframes adjPulse { 0%, 100% { stroke-opacity: 0.95; } 50% { stroke-opacity: 0.35; } }
+    .adj-hex { stroke-dasharray: 5 3; animation: adjPulse 1.6s ease-in-out infinite; }
+    @keyframes rivalBuildRing {
+      0% { r: 8; stroke-opacity: 1; stroke-width: 5; }
+      100% { r: 42; stroke-opacity: 0; stroke-width: 1; }
+    }
+    .rival-build-ring { animation: rivalBuildRing 1.8s ease-out forwards; }
+    .hex-tile { cursor: pointer; transition: opacity 0.12s ease; }
+    .hex-tile:hover { opacity: 0.85; }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-[#0f172a] antialiased m-0 p-0 lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- ==================== SCREEN 1: LEADER SELECTION LOBBY (ZERO ACRONYMS) ==================== -->
+  <div id="selectScreen" class="w-full max-w-7xl mx-auto p-3 flex-1 flex flex-col justify-center gap-2.5 min-h-0">
+    <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-xs space-y-2 shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-black tracking-tight text-slate-900">THE GREAT AI RACE (Jan 2026 → Dec 2035)</h1>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold">
+              10 Years • 120 Monthly Steps • Auto-Seeded from Live News
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Pick your AI Company Leader (compare <strong>Pros &amp; Cons</strong>). Gemini plays the other 7 leaders live on the hex board.
+          </p>
+        </div>
+        <span class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs font-bold text-slate-800">
+          Multiplayer Room: PLAY
+        </span>
+      </div>
+
+      <!-- AUTO-GROUNDED STARTING FACTORS (ZERO ACRONYMS) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-1.5 border-t border-slate-100 text-[11px]">
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1">
+          <span class="font-extrabold text-slate-800">Starting Date:</span>
+          <span class="text-slate-600"> January 2026 (120 months until 2035)</span>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1">
+          <span class="font-extrabold text-slate-800">Electricity vs. Chips:</span>
+          <span class="text-slate-600"> China Data Centers $3B (+10 Compute) vs. America $7B (+18 Compute)</span>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1">
+          <span class="font-extrabold text-slate-800">Neutral Ground:</span>
+          <span class="text-slate-600"> Southeast Asia open to all ($5B Data Center, +16 Compute)</span>
+        </div>
+        <div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1">
+          <span class="font-extrabold text-slate-800">Market Baseline:</span>
+          <span class="text-slate-600"> NVIDIA $144 • Google $193 • Alibaba $108</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="leaderGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 min-h-0"></div>
+  </div>
+
+  <!-- ==================== SCREEN 2: SINGLE-PAGE 3-COLUMN GAME SCREEN (ZERO ACRONYMS) ==================== -->
+  <div id="gameScreen" class="hidden w-full h-full max-w-[1540px] mx-auto p-2 flex-1 flex flex-col gap-2 min-h-0 overflow-hidden">
+
+    <!-- TOP RESOURCE BAR (PLAIN ENGLISH WORDS ONLY) -->
+    <header class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-xs shrink-0">
+      <div id="chosenHeroBadge" class="flex items-center gap-2 pr-2.5 pl-1 py-0.5 rounded-full border-2 shrink-0"></div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
+        <div class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200"><span class="text-amber-700 font-bold">Funds:</span> <span id="rFunds">$14.0B</span></div>
+        <div class="px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200"><span class="text-indigo-700 font-bold">Talent:</span> <span id="rTalent">120</span></div>
+        <div class="px-2 py-1 rounded-lg bg-sky-50 border border-sky-200"><span class="text-sky-700 font-bold">Compute:</span> <span id="rCompute">66</span></div>
+        <div class="px-2 py-1 rounded-lg bg-teal-50 border border-teal-200"><span class="text-teal-700 font-bold">Research:</span> <span id="rResearch">120</span></div>
+        <div class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200"><span class="text-emerald-700 font-bold">Public Trust:</span> <span id="rTrust">78%</span></div>
+        <div class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200"><span class="text-rose-700 font-bold">Board Trust:</span> <span id="rBoard">80%</span></div>
+        <div class="px-2 py-1 rounded-lg bg-slate-100 border border-slate-200"><span class="text-blue-700 font-bold">Breakthrough:</span> <span id="rBreakthrough">35%</span></div>
+      </div>
+
+      <div class="flex items-center gap-1.5 text-xs shrink-0">
+        <button id="openBoardCallBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer">
+          Video Call Board
+        </button>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 font-extrabold tabular-nums">
+          <span id="dateLabel">Jan 2026 (1/120)</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- CRISIS / VICTORY BANNER -->
+    <div id="crisisBanner" class="hidden rounded-xl border-2 border-rose-500 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-800 flex items-center justify-between gap-2 shrink-0">
+      <span id="crisisText"></span>
+      <div class="flex items-center gap-2">
+        <button id="emergencyCallBtn" class="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white cursor-pointer">Defend on Video Call</button>
+        <button id="resetBtn" class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white cursor-pointer">Play Again</button>
+      </div>
+    </div>
+
+    <!-- MAIN 3-COLUMN WORKSPACE (FITS 100% IN ONE SCREEN) -->
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2 overflow-hidden">
+
+      <!-- LEFT COLUMN (3 COLS): MEDIA (LIVE TV + NEWSPAPER) + DATA CENTER BUILDER -->
+      <aside class="lg:col-span-3 flex flex-col gap-2 min-h-0 overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-xs flex-1 flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
+          <!-- LIVE NEWS TV -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden shrink-0">
+            <div class="px-2.5 py-1 border-b border-slate-200 flex items-center justify-between bg-white">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-600 inline-block"></span>
+                <span class="text-xs font-black uppercase text-slate-900">Live News TV</span>
+              </div>
+              <button id="muteVoiceBtn" class="text-[11px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold cursor-pointer">Voice: ON</button>
+            </div>
+            <div class="p-2 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-full border-2 border-rose-500 bg-slate-800 text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                  Anchor
+                </div>
+                <div class="text-xs font-bold leading-snug text-slate-900" id="tvTitle">
+                  Welcome to January 2026! Click green `+ Build` hexes to place Data Centers!
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 text-[11px] font-mono text-slate-700">
+                <div class="flex items-end gap-0.5 h-3">
+                  <span class="w-1 h-2 rounded-full bg-blue-600 wave-bar"></span>
+                  <span class="w-1 h-3 rounded-full bg-blue-600 wave-bar" style="animation-delay:0.15s"></span>
+                  <span class="w-1 h-2 rounded-full bg-blue-600 wave-bar" style="animation-delay:0.3s"></span>
+                </div>
+                <span>NVIDIA $144 <span class="text-emerald-600 font-bold">+1.4%</span> • Google $193</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- THE DAILY PROMPT NEWSPAPER -->
+          <div class="rounded-xl border border-stone-300 bg-[#fffdf9] p-2.5 flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+            <div>
+              <div class="flex items-center justify-between border-b-2 border-stone-800 pb-1">
+                <span class="text-xs font-black tracking-widest uppercase text-stone-900">THE DAILY PROMPT</span>
+                <span class="text-[10px] font-bold text-stone-500">Issue #<span id="paperEd">1</span></span>
+              </div>
+              <div class="mt-2 rounded-lg border border-stone-200 bg-stone-100 h-18 flex items-center justify-center text-center px-2">
+                <span class="text-[11px] font-semibold text-stone-500">Generated Front-Page Cartoon / Illustration</span>
+              </div>
+              <h3 id="paperHeadline" class="text-xs font-extrabold uppercase mt-2 leading-snug text-stone-900">
+                EIGHT TECH TITANS BEGIN TEN-YEAR RACE TO 2035
+              </h3>
+              <p id="paperBody" class="text-[11px] text-stone-600 mt-1 leading-snug line-clamp-3">
+                Cheap $3B Chinese power competes with top $7B American chips, turning Southeast Asia into everyone's favorite neutral Data Center hub.
+              </p>
+            </div>
+            <div class="text-[10px] font-semibold text-stone-500 pt-1 border-t border-stone-200">
+              Seeded from Google Search • Updates live
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECTED HEX DATA CENTER BUILDER (NO ACRONYMS) -->
+        <div class="bg-white border-2 border-slate-300 rounded-2xl p-2.5 shadow-xs shrink-0">
+          <div class="flex items-center justify-between gap-1">
+            <span id="tileName" class="text-xs font-extrabold uppercase text-slate-900 truncate">Adjacent Plot</span>
+            <span id="tileStatusPill" class="text-[11px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 shrink-0">Ready</span>
+          </div>
+          <p id="tileDesc" class="text-[11px] text-slate-600 mt-0.5 leading-snug">
+            Borders your territory! Build a Physical Data Center here.
+          </p>
+          <div class="mt-1.5 flex items-center justify-between gap-2">
+            <span id="tileCoord" class="text-[11px] font-mono text-slate-500 truncate">China Grid</span>
+            <button id="buildDataCenterBtn" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer shrink-0">
+              Build Data Center
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN (6 COLS): ZOOMABLE HEX MAP + 3 SIMPLE BUTTONS + LONGER 20-NODE LITERATURE REVIEW TECH TREE -->
+      <main class="lg:col-span-6 flex flex-col gap-2 min-h-0 overflow-hidden">
+
+        <!-- TOP: CLEAN 28x15 ZOOMABLE HEX MAP -->
+        <div class="flex-[52] min-h-0 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col">
+          <div class="px-2.5 py-1 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] shrink-0">
+            <div class="flex items-center gap-2 font-semibold text-slate-700 truncate">
+              <span class="text-emerald-700 font-bold">Green `+ Build` = Adjacent Data Center</span>
+              <span class="text-slate-300">|</span>
+              <span>China: $3B</span>
+              <span class="text-slate-300">|</span>
+              <span>America: $7B</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-teal-700 font-bold">Southeast Asia Neutral: $5B</span>
+            </div>
+            <span id="liveActivityPill" class="font-bold text-blue-700 truncate shrink-0">Scroll to Zoom</span>
+          </div>
+
+          <div id="mapViewport" class="flex-1 min-h-0 bg-[#dbe6f2] flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing relative">
+            <svg id="hexMapSvg" viewBox="0 0 1160 560" preserveAspectRatio="xMidYMid meet" class="w-full h-full block select-none">
+              <g id="panZoomGroup">
+                <g id="hexLayer"></g>
+                <g id="mergerBeamLayer"></g>
+                <g id="labelLayer"></g>
+                <g id="fxLayer"></g>
+              </g>
+            </svg>
+            <div class="absolute top-2 right-2 flex items-center gap-1 bg-white/95 border border-slate-300 rounded-lg p-0.5 shadow-xs text-xs font-bold">
+              <button id="zoomInBtn" class="w-6 h-5 rounded hover:bg-slate-100 cursor-pointer">+</button>
+              <button id="zoomOutBtn" class="w-6 h-5 rounded hover:bg-slate-100 cursor-pointer">−</button>
+              <button id="zoomResetBtn" class="px-1.5 h-5 rounded hover:bg-slate-100 cursor-pointer text-[10px]">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MIDDLE: ONLY 3 SIMPLE, ACCESSIBLE BUTTONS -->
+        <div id="decisionCards" class="grid grid-cols-3 gap-2 shrink-0"></div>
+
+        <!-- BOTTOM: LONGER 5-STAGE CONNECTED CAPABILITY TREE (FINANCE • CODING • MATHEMATICS • EMPATHY) -->
+        <div class="flex-[48] min-h-0 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between pb-1 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-black uppercase tracking-wide text-slate-900 shrink-0">SKILL TREE (SCROLL RIGHT FOR 5 STAGES →)</span>
+              <span class="text-[11px] text-slate-500 truncate">Starts with Literature Reviews: Finance (+Cash), Coding, Mathematics, Empathy (+Trust)</span>
+            </div>
+            <span class="text-[11px] font-bold text-teal-700 shrink-0">Research: <span id="inlineResearchReadout">120</span></span>
+          </div>
+          <!-- Horizontal scroll inside the long 5-stage tree box while outer page stays 100% locked! -->
+          <div class="flex-1 min-h-0 bg-slate-50/70 rounded-xl border border-slate-200/80 overflow-x-auto overflow-y-hidden mt-1">
+            <svg id="inlineTreeSvg" viewBox="0 0 1120 228" class="h-full min-w-[980px] block"></svg>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- RIGHT COLUMN (3 COLS): ALL 8 LEADERS ALWAYS VISIBLE + CALL / MERGE (ZERO CLIPPING) -->
+      <aside class="lg:col-span-3 min-w-0 w-full bg-white border border-slate-200 rounded-2xl p-2 flex flex-col gap-1.5 shadow-xs min-h-0 overflow-hidden">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-1 shrink-0 min-w-0">
+          <span class="text-xs font-black uppercase tracking-wider text-slate-900 truncate">8 Leader Thoughts</span>
+          <span class="text-[11px] text-slate-500 shrink-0">Monthly</span>
+        </div>
+        <div id="thoughtFeed" class="flex-1 min-h-0 min-w-0 w-full grid grid-cols-1 grid-rows-8 gap-1"></div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- VIDEO CALL SINCERITY & MERGER MODAL -->
+  <div id="videoCallModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 z-50">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <div>
+          <span class="text-xs font-bold uppercase text-rose-600">LIVE WEBCAM + VOICE TRUST JUDGE</span>
+          <h3 id="callTargetTitle" class="text-base font-black text-slate-900">Board of Directors Call</h3>
+        </div>
+        <button id="closeCallBtn" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">Close</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-xl border-2 border-blue-400 bg-slate-900 text-white h-36 flex flex-col items-center justify-center p-3 text-center">
+          <span class="text-xs font-extrabold text-blue-300 uppercase">Your Live Webcam + Mic</span>
+          <span class="text-xs text-slate-300 mt-1">Gemini checks your eye contact, expression &amp; tone for sincerity!</span>
+        </div>
+        <div class="rounded-xl border-2 border-amber-400 bg-amber-50/50 p-3 flex flex-col justify-between">
+          <div class="text-xs font-extrabold text-amber-900 uppercase">Animated Portrait + Voice Reply</div>
+          <div>
+            <div class="text-xs font-bold text-slate-500 uppercase">Sincerity Score</div>
+            <div id="sincerityReadout" class="text-xl font-black text-slate-900">-- / 100</div>
+            <p id="sincerityNote" class="text-[11px] text-slate-600 mt-0.5">Convince them on camera to boost Public &amp; Board Trust, or merge companies!</p>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="sincerityBar" class="h-full bg-emerald-600 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button id="simSincereBtn" class="flex-1 text-xs font-bold px-3 py-2 rounded-xl bg-emerald-600 text-white cursor-pointer">
+          Preview: Sincere Pitch / Accept Merger (88/100)
+        </button>
+        <button id="simShadyBtn" class="flex-1 text-xs font-bold px-3 py-2 rounded-xl bg-rose-600 text-white cursor-pointer">
+          Preview: Smirking Bluff / Rejected (24/100)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const factions = {
+      deepseek: { name: 'DeepSeek', leader: 'Liang Wenfeng', first: 'Liang', hq: 'Hangzhou', hqHex: '22,6', color: '#0d9488', soft: '#ccfbf1', bgGrad: '#115e59', skin: '#f5d0b5', hair: '#1e293b', glasses: true, outfit: '#0f172a', pros: '5x Model Efficiency (+30% Research speed); open models rattle rivals.', cons: 'Smaller Funds ($14B) & China chip cap until reaching Southeast Asia.', funds: 14, talent: 120, compute: 66, trust: 78, breakthrough: 35, mergedInto: null, thoughts: ['Building Data Centers south toward Southeast Asia neutral ground.', 'Studying Mathematics & Coding literature reviews first.'] },
+      deepmind: { name: 'Google DeepMind', leader: 'Demis Hassabis', first: 'Demis', hq: 'London', hqHex: '12,3', color: '#2563eb', soft: '#dbeafe', bgGrad: '#1e3a8a', skin: '#f3cfb6', hair: '#1e293b', glasses: true, outfit: '#1e293b', pros: 'Custom chips + +20% faster Mathematics & Science breakthroughs.', cons: 'High public standards — scandals hurt Public Trust extra hard.', funds: 26, talent: 180, compute: 92, trust: 84, breakthrough: 40, mergedInto: null, thoughts: ['Expanding Data Centers into clean European hydro grids.', 'Combining Mathematics & Empathy tracks for safe breakthroughs.'] },
+      openai: { name: 'OpenAI', leader: 'Sam Altman', first: 'Sam', hq: 'San Francisco', hqHex: '3,5', color: '#0f172a', soft: '#e2e8f0', bgGrad: '#334155', skin: '#f7d6bf', hair: '#475569', glasses: false, outfit: '#1e293b', pros: '+$4B bonus whenever pitching Investors + strong early momentum.', cons: 'High monthly cash burn & impatient Board of Directors.', funds: 24, talent: 175, compute: 90, trust: 72, breakthrough: 38, mergedInto: null, thoughts: ['Building American Data Centers in Texas & pitching Investors.', 'Pushing Coding & Finance skills to fund massive clusters.'] },
+      anthropic: { name: 'Anthropic', leader: 'Dario Amodei', first: 'Dario', hq: 'San Francisco', hqHex: '4,4', color: '#d97706', soft: '#fef3c7', bgGrad: '#78350f', skin: '#f2ccb4', hair: '#292524', glasses: true, outfit: '#451a03', pros: 'Highest starting Public Trust (90%) — strongest Empathy & Safety lead.', cons: 'Moderate cash ($18B) & Board dislikes sneaky poaching.', funds: 18, talent: 150, compute: 78, trust: 90, breakthrough: 36, mergedInto: null, thoughts: ['Leading on Empathy & Coding while rivals risk scandals.', 'Happy to team up with leaders who Pace the Frontier.'] },
+      xai: { name: 'xAI', leader: 'Elon Musk', first: 'Elon', hq: 'Memphis', hqHex: '6,5', color: '#dc2626', soft: '#fee2e2', bgGrad: '#7f1d1d', skin: '#f5d2bc', hair: '#3f3f46', glasses: false, outfit: '#09090b', pros: 'Fast Builder: American Data Centers cost $5B instead of $7B!', cons: 'Lower starting Public Trust (64%) — watch out for protests.', funds: 22, talent: 130, compute: 94, trust: 64, breakthrough: 33, mergedInto: null, thoughts: ['Building Data Centers across America at breakneck speed.', 'Hardware scale + company mergers win this race.'] },
+      nvidia: { name: 'NVIDIA', leader: 'Jensen Huang', first: 'Jensen', hq: 'Santa Clara', hqHex: '2,5', color: '#16a34a', soft: '#dcfce7', bgGrad: '#14532d', skin: '#f1c9ad', hair: '#e2e8f0', glasses: true, outfit: '#09090b', pros: 'Chip Kingmaker: +$1B passive chip income + #1 Compute (98).', cons: 'Starts lower on pure AI Breakthrough (30%).', funds: 32, talent: 165, compute: 98, trust: 82, breakthrough: 30, mergedInto: null, thoughts: ['Everyone buys our chips while we expand West Coast Data Centers.', 'Unlocking Chip Design in the Coding tree boosts our moat.'] },
+      mistral: { name: 'Mistral', leader: 'Arthur Mensch', first: 'Arthur', hq: 'Paris', hqHex: '13,4', color: '#ea580c', soft: '#ffedd5', bgGrad: '#7c2d12', skin: '#f7d5be', hair: '#451a03', glasses: false, outfit: '#1e293b', pros: 'European green Data Centers grant +4% Public Trust each.', cons: 'Smallest Funds ($12B) — great partner for a Company Merger!', funds: 12, talent: 110, compute: 60, trust: 86, breakthrough: 30, mergedInto: null, thoughts: ['Expanding green European Data Centers — open to a merger!', 'Balancing Coding & Empathy keeps Europe behind us.'] },
+      qwen: { name: 'Alibaba Qwen', leader: 'Jack Ma', first: 'Jack', hq: 'Hangzhou', hqHex: '21,4', color: '#7c3aed', soft: '#ede9fe', bgGrad: '#4c1d95', skin: '#f3ceb2', hair: '#0f172a', glasses: false, outfit: '#3b0764', pros: 'Cloud income + cheap $3B China electricity for Data Centers.', cons: 'Needs Southeast Asia neutral Data Centers for top chips.', funds: 20, talent: 155, compute: 82, trust: 76, breakthrough: 34, mergedInto: null, thoughts: ['Using $3B China power to expand Data Centers toward Southeast Asia.', 'Finance + Coding tree turns cloud scale into cash.'] }
+    };
+
+    function civ5MedallionSvg(f, sizeClass = 'w-11 h-11') {
+      const uid = `${f.first}-${Math.random().toString(36).slice(2, 7)}`;
+      const glassesSvg = f.glasses
+        ? `<g stroke="#fde68a" stroke-width="1.4" fill="rgba(15,23,42,0.25)"><rect x="15" y="19" width="6.5" height="4.4" rx="1"/><rect x="24.5" y="19" width="6.5" height="4.4" rx="1"/><line x1="21.5" y1="21" x2="24.5" y2="21"/></g>`
+        : `<g fill="#0f172a"><circle cx="18.5" cy="21" r="1.3"/><circle cx="27.5" cy="21" r="1.3"/></g>`;
+      return `
+        <div class="relative inline-flex items-center justify-center shrink-0 ${sizeClass}">
+          <svg viewBox="0 0 46 46" class="w-full h-full">
+            <defs>
+              <linearGradient id="gold-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
+              <radialGradient id="bg-${uid}" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="${f.color}"/><stop offset="100%" stop-color="${f.bgGrad}"/></radialGradient>
+              <clipPath id="med-${uid}"><circle cx="23" cy="23" r="18.5"/></clipPath>
+            </defs>
+            <circle cx="23" cy="23" r="22" fill="url(#gold-${uid})" stroke="#451a03" stroke-width="1.2"/>
+            <circle cx="23" cy="23" r="19.5" fill="none" stroke="#fef9c3" stroke-width="0.9"/>
+            <g clip-path="url(#med-${uid})">
+              <rect width="46" height="46" fill="url(#bg-${uid})"/>
+              <path d="M7,44 C7,33 14,30 23,30 C32,30 39,33 39,44 Z" fill="${f.outfit}" stroke="#fde68a" stroke-width="0.9"/>
+              <path d="M19.5,30 L23,36.5 L26.5,30 Z" fill="#f8fafc"/>
+              <circle cx="23" cy="21" r="8.6" fill="${f.skin}"/>
+              <path d="M14.2,20 C14.2,12.5 18,11 23,11 C28,11 31.8,12.5 31.8,20 C30,16.2 26.8,15 23,15 C19.2,15 16,16.2 14.2,20 Z" fill="${f.hair}"/>
+              ${glassesSvg}
+              <path d="M20.2,25.6 Q23,27.2 25.8,25.6" stroke="#7c2d12" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>`;
+    }
+
+    // === 20-NODE CONNECTED SKILL TREE STARTING WITH LITERATURE REVIEWS (FINANCE, CODING, MATHEMATICS, EMPATHY) ===
+    const skills = [
+      // Row 0: FINANCE (+Money, higher stages hurt Trust via job losses)
+      { id: 'lit_fin', name: 'Lit Review: Finance', sub: '+$0.3B/mo income', cost: 40, col: 0, row: 0, reqs: [], brk: 2, comp: 0, trust: 0, rev: 0.3, mult: 1, unlocked: false },
+      { id: 'bookkeep', name: 'Auto Bookkeeping', sub: '+$0.6B/mo income', cost: 80, col: 1, row: 0, reqs: ['lit_fin'], brk: 3, comp: 0, trust: 0, rev: 0.6, mult: 1, unlocked: false },
+      { id: 'quant', name: 'Quant Trading AI', sub: '+$1.2B/mo • -4% Public Trust', cost: 140, col: 2, row: 0, reqs: ['bookkeep', 'lit_math'], brk: 4, comp: 0, trust: -4, rev: 1.2, mult: 1, unlocked: false },
+      { id: 'corp_auto', name: 'Office Automation', sub: '+$2.2B/mo • -12% Public Trust', cost: 210, col: 3, row: 0, reqs: ['quant'], brk: 5, comp: 0, trust: -12, rev: 2.2, mult: 1, unlocked: false },
+      { id: 'auto_econ', name: 'Autonomous Economy', sub: '+$3.5B/mo • -18% Public Trust', cost: 300, col: 4, row: 0, reqs: ['corp_auto'], brk: 8, comp: 0, trust: -18, rev: 3.5, mult: 1, unlocked: false },
+
+      // Row 1: CODING (Speeds up Research & Compute)
+      { id: 'lit_code', name: 'Lit Review: Coding', sub: '1.2x Research speed', cost: 45, col: 0, row: 1, reqs: [], brk: 4, comp: 0, trust: 0, rev: 0, mult: 1.2, unlocked: false },
+      { id: 'debug', name: 'Auto Debugging', sub: '+6% Breakthrough', cost: 90, col: 1, row: 1, reqs: ['lit_code'], brk: 6, comp: 0, trust: 0, rev: 0, mult: 1.25, unlocked: false },
+      { id: 'swe_agent', name: 'Software Engineer AI', sub: '1.5x Research speed', cost: 150, col: 2, row: 1, reqs: ['debug'], brk: 10, comp: 0, trust: -3, rev: 0, mult: 1.5, unlocked: false },
+      { id: 'chip_arch', name: 'AI Chip Design', sub: '+25 Compute', cost: 220, col: 3, row: 1, reqs: ['swe_agent'], brk: 8, comp: 25, trust: 0, rev: 0, mult: 1.2, unlocked: false },
+      { id: 'self_improve', name: 'Self-Improving Code', sub: '2.8x Research explosion!', cost: 320, col: 4, row: 1, reqs: ['chip_arch', 'auto_sci'], brk: 18, comp: 0, trust: -10, rev: 0, mult: 2.8, unlocked: false },
+
+      // Row 2: MATHEMATICS & SCIENCE (Unlocks Global Grid & 100% Breakthrough Victory)
+      { id: 'lit_math', name: 'Lit Review: Mathematics', sub: '+5% Breakthrough', cost: 45, col: 0, row: 2, reqs: [], brk: 5, comp: 0, trust: 0, rev: 0, mult: 1.1, unlocked: false },
+      { id: 'theorems', name: 'Theorem Proving', sub: '+8% Breakthrough', cost: 95, col: 1, row: 2, reqs: ['lit_math'], brk: 8, comp: 0, trust: 0, rev: 0, mult: 1.15, unlocked: false },
+      { id: 'global_grid', name: 'Global Power Grid', sub: '+18 Compute • Build Anywhere!', cost: 155, col: 2, row: 2, reqs: ['theorems'], brk: 6, comp: 18, trust: 2, rev: 0, mult: 1, unlocked: false },
+      { id: 'auto_sci', name: 'Automated Scientist', sub: '+16% Breakthrough', cost: 235, col: 3, row: 2, reqs: ['global_grid', 'swe_agent'], brk: 16, comp: 0, trust: -4, rev: 0, mult: 1.4, unlocked: false },
+      { id: 'superintel', name: 'Superintelligence', sub: '+30% → WIN THE RACE!', cost: 380, col: 4, row: 2, reqs: ['auto_sci', 'self_improve'], brk: 30, comp: 0, trust: 0, rev: 0, mult: 2, unlocked: false },
+
+      // Row 3: EMPATHY & SOCIETY (+Public Trust, blocks spying & heals job-loss anger)
+      { id: 'lit_emp', name: 'Lit Review: Empathy', sub: '+8% Public Trust', cost: 40, col: 0, row: 3, reqs: [], brk: 2, comp: 0, trust: 8, rev: 0, mult: 1, unlocked: false },
+      { id: 'tutor_care', name: 'Empathetic Tutors', sub: '+12% Public Trust', cost: 85, col: 1, row: 3, reqs: ['lit_emp'], brk: 3, comp: 0, trust: 12, rev: 0, mult: 1, unlocked: false },
+      { id: 'honest_ai', name: 'Honest Alignment', sub: '+12% Public Trust • Anti-Spy', cost: 145, col: 2, row: 3, reqs: ['tutor_care'], brk: 5, comp: 0, trust: 12, rev: 0, mult: 1, unlocked: false },
+      { id: 'elder_med', name: 'Medical & Elder Care', sub: '+18% Public Trust', cost: 215, col: 3, row: 3, reqs: ['honest_ai'], brk: 8, comp: 0, trust: 18, rev: 0.4, mult: 1, unlocked: false },
+      { id: 'basic_income', name: 'Universal Basic Income', sub: '+30% Public Trust → Win!', cost: 310, col: 4, row: 3, reqs: ['elder_med', 'corp_auto'], brk: 6, comp: 0, trust: 30, rev: 0, mult: 1, unlocked: false }
+    ];
+
+    let mySeat = 'deepseek', modalPaused = false, gameOver = false;
+    let monthIndex = 0; // 0 .. 119 (120 months: Jan 2026 -> Dec 2035)
+    let ed = 1, thoughtTick = 0;
+    let funds = 14, talent = 120, compute = 66, research = 120, trust = 78, board = 80, breakthrough = 35;
+    let pendingCallPartner = null;
+    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    // Populate Lobby
+    const leaderGrid = document.getElementById('leaderGrid');
+    Object.entries(factions).forEach(([id, f]) => {
+      const btn = document.createElement('button');
+      btn.className = 'text-left bg-white border-2 border-slate-200 hover:border-amber-500 hover:shadow-md rounded-2xl p-3 flex flex-col justify-between gap-2 cursor-pointer transition';
+      btn.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2.5">
+            ${civ5MedallionSvg(f, 'w-12 h-12')}
+            <div class="min-w-0">
+              <div class="text-sm font-black text-slate-900 truncate">${f.leader}</div>
+              <div class="text-xs font-bold truncate" style="color:${f.color}">${f.name} • ${f.hq}</div>
+            </div>
+          </div>
+          <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1">
+            <span class="text-[11px] font-extrabold text-emerald-800">PROS:</span>
+            <span class="text-[11px] text-emerald-950"> ${f.pros}</span>
+          </div>
+          <div class="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1">
+            <span class="text-[11px] font-extrabold text-amber-800">CONS:</span>
+            <span class="text-[11px] text-amber-950"> ${f.cons}</span>
+          </div>
+        </div>
+        <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="font-mono text-slate-600">$${f.funds}B • ${f.compute} Compute</span>
+          <span class="font-bold px-2.5 py-1 rounded-lg text-white" style="background:${f.color}">Play as ${f.first} →</span>
+        </div>`;
+      btn.addEventListener('click', () => startGame(id));
+      leaderGrid.appendChild(btn);
+    });
+
+    function renderChosenHeroBadge() {
+      const f = factions[mySeat];
+      const badge = document.getElementById('chosenHeroBadge');
+      badge.style.borderColor = '#d97706';
+      badge.style.backgroundColor = f.soft;
+      badge.innerHTML = `
+        ${civ5MedallionSvg(f, 'w-8 h-8')}
+        <div class="leading-tight">
+          <div class="flex items-center gap-1">
+            <span class="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-600 text-white">YOU</span>
+            <span class="text-xs font-black text-slate-900">${f.leader}</span>
+          </div>
+          <div class="text-[11px] font-bold" style="color:${f.color}">${f.name}</div>
+        </div>`;
+    }
+
+    // === 28x15 ZOOMABLE HEX WORLD MAP (ZERO ACRONYMS!) ===
+    const COLS = 28, ROWS = 15, R = 22.5, W = Math.sqrt(3) * R, H = 2 * R, OX = 38, OY = 34;
+    function isWorldLand(c, r) {
+      if (r >= 2 && r <= 7 && c >= 1 && c <= 7 && !(r === 2 && c === 1) && !(r === 7 && c <= 3)) return true;
+      if (r === 8 && (c === 5 || c === 6)) return true;
+      if (r >= 9 && r <= 13 && c >= 6 && c <= 9 && !(r === 13 && c === 9)) return true;
+      if (r >= 2 && r <= 5 && c >= 12 && c <= 16) return true;
+      if (r >= 6 && r <= 12 && c >= 13 && c <= 17 && !(r >= 11 && c === 13)) return true;
+      if (r >= 5 && r <= 7 && c >= 17 && c <= 18) return true;
+      if (r >= 2 && r <= 7 && c >= 17 && c <= 24) return true;
+      if (r === 8 && (c === 19 || c === 20)) return true;
+      if (r >= 8 && r <= 10 && c >= 21 && c <= 24) return true;
+      if ((r === 5 || r === 6) && c === 25) return true;
+      if (r >= 11 && r <= 13 && c >= 23 && c <= 26) return true;
+      return false;
+    }
+    const landSet = new Set();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isWorldLand(c, r)) landSet.add(`${c},${r}`);
+
+    const frontierNames = { '22,9': 'Singapore / Johor Hub', '21,8': 'Southeast Asia Corridor', '17,6': 'Middle East Neutral Hub', '5,6': 'Texas Power Grid', '14,2': 'Nordic Hydro Grid', '25,5': 'Tokyo Robotics Hub', '19,8': 'India Cloud Hub' };
+    let hubs = {}, centers = {}, mergerBeams = [], selectedKey = '22,7';
+    let zoom = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
+    function applyPanZoom() { document.getElementById('panZoomGroup').setAttribute('transform', `translate(${panX},${panY}) scale(${zoom})`); }
+
+    function getRegionSpec(key) {
+      const [c, r] = key.split(',').map(Number);
+      if (c >= 21 && c <= 24 && r >= 8 && r <= 10) return { region: 'Southeast Asia Neutral', cost: 5, comp: 16, trustBonus: 2, note: 'Neutral Ground: $5B Data Center, +16 Compute (open to all companies!)' };
+      if (c >= 17 && c <= 18 && r >= 5 && r <= 7) return { region: 'Middle East Neutral', cost: 5, comp: 16, trustBonus: 0, note: 'Neutral Ground: $5B Data Center, +16 Compute' };
+      if (c >= 19 && c <= 24 && r >= 3 && r <= 7) return { region: 'China Power Grid', cost: 3, comp: 10, trustBonus: 0, note: 'Cheap Electricity ($3B Data Center!), Export-Capped Chips (+10 Compute)' };
+      if (c >= 12 && c <= 16 && r >= 2 && r <= 5) return { region: 'Europe Clean Grid', cost: 6, comp: 14, trustBonus: 4, note: 'Clean Power: $6B Data Center, +14 Compute & +4% Public Trust' };
+      if (c <= 8 && r <= 7) return { region: 'America Power Grid', cost: mySeat === 'xai' ? 5 : 7, comp: 18, trustBonus: 0, note: 'Top Frontier Chips (+18 Compute!), Expensive Power Grid ($7B)' };
+      return { region: 'Global Frontier', cost: 5, comp: 13, trustBonus: 0, note: 'Regional Power Grid: $5B Data Center, +13 Compute' };
+    }
+
+    function getNeighbors(key) {
+      const [c, r] = key.split(',').map(Number);
+      const odd = r % 2 === 1;
+      const dirs = odd ? [[+1,0],[0,-1],[+1,-1],[-1,0],[0,+1],[+1,+1]] : [[+1,0],[-1,-1],[0,-1],[-1,0],[-1,+1],[0,+1]];
+      return dirs.map(([dc, dr]) => `${c + dc},${r + dr}`).filter(k => {
+        const [nc, nr] = k.split(',').map(Number);
+        return nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS;
+      });
+    }
+
+    function getAdjacentSetFor(ownerId) {
+      if (ownerId === mySeat && skills.find(s => s.id === 'global_grid')?.unlocked) {
+        const all = new Set(); landSet.forEach(k => { if (!hubs[k]) all.add(k); }); return all;
+      }
+      const adj = new Set();
+      Object.entries(hubs).forEach(([k, h]) => {
+        if (h.owner === ownerId) getNeighbors(k).forEach(nk => { if (landSet.has(nk) && !hubs[nk]) adj.add(nk); });
+      });
+      return adj;
+    }
+
+    function resetHubs() {
+      mergerBeams = [];
+      Object.values(factions).forEach(f => { f.mergedInto = null; });
+      hubs = {
+        '2,5': { name: 'Santa Clara (NVIDIA)', tag: 'Jensen', owner: 'nvidia', color: '#16a34a', soft: '#dcfce7' },
+        '3,5': { name: 'San Francisco (OpenAI)', tag: 'Sam', owner: 'openai', color: '#0f172a', soft: '#e2e8f0' },
+        '4,4': { name: 'San Francisco (Anthropic)', tag: 'Dario', owner: 'anthropic', color: '#d97706', soft: '#fef3c7' },
+        '6,5': { name: 'Memphis (xAI)', tag: 'Elon', owner: 'xai', color: '#dc2626', soft: '#fee2e2' },
+        '12,3': { name: 'London (DeepMind)', tag: 'Demis', owner: 'deepmind', color: '#2563eb', soft: '#dbeafe' },
+        '13,4': { name: 'Paris (Mistral)', tag: 'Arthur', owner: 'mistral', color: '#ea580c', soft: '#ffedd5' },
+        '21,4': { name: 'Beijing (Alibaba Qwen)', tag: 'Jack', owner: 'qwen', color: '#7c3aed', soft: '#ede9fe' },
+        '22,6': { name: 'Hangzhou (DeepSeek)', tag: 'Liang', owner: 'deepseek', color: '#0d9488', soft: '#ccfbf1' },
+        '23,7': { name: 'Taiwan Chip Foundry', tag: 'Foundry', owner: null, color: '#0284c7', soft: '#e0f2fe' }
+      };
+    }
+
+    function hexPts(cx, cy, r) {
+      return Array.from({ length: 6 }, (_, i) => {
+        const a = (Math.PI / 180) * (60 * i - 30);
+        return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+      }).join(' ');
+    }
+
+    function renderHexMap() {
+      const hexLayer = document.getElementById('hexLayer'), labelLayer = document.getElementById('labelLayer'), beamLayer = document.getElementById('mergerBeamLayer');
+      hexLayer.innerHTML = ''; labelLayer.innerHTML = ''; beamLayer.innerHTML = '';
+      centers = {};
+      const adjSet = getAdjacentSetFor(mySeat);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const key = `${c},${r}`, cx = OX + c * W + (r % 2 === 1 ? W / 2 : 0), cy = OY + r * (H * 0.75);
+          centers[key] = { cx, cy };
+          const isLand = landSet.has(key), hub = hubs[key], sel = key === selectedKey, isAdj = adjSet.has(key);
+          const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          poly.setAttribute('points', hexPts(cx, cy, R - 1.2));
+          poly.setAttribute('class', isAdj && !sel ? 'hex-tile adj-hex' : 'hex-tile');
+          poly.setAttribute('fill', hub ? hub.soft : isAdj ? '#ecfdf5' : isLand ? '#ffffff' : '#dbe6f2');
+          poly.setAttribute('stroke', sel ? '#2563eb' : hub ? hub.color : isAdj ? '#059669' : '#cbd5e1');
+          poly.setAttribute('stroke-width', sel ? '3.2' : hub ? '2.2' : isAdj ? '2.2' : '0.9');
+          poly.setAttribute('opacity', isLand || hub ? '1' : '0.45');
+          poly.addEventListener('click', () => { selectedKey = key; updateInspector(); renderHexMap(); });
+          hexLayer.appendChild(poly);
+
+          if (hub || isAdj) {
+            const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            t.setAttribute('x', cx); t.setAttribute('y', cy + 3.5); t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('font-size', '9'); t.setAttribute('font-weight', '800');
+            t.setAttribute('fill', hub ? hub.color : '#059669');
+            t.setAttribute('pointer-events', 'none');
+            t.textContent = hub ? hub.tag : '+ Build';
+            labelLayer.appendChild(t);
+          }
+        }
+      }
+
+      mergerBeams.forEach(([a, b, color]) => {
+        const p1 = centers[a], p2 = centers[b];
+        if (!p1 || !p2) return;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', p1.cx); line.setAttribute('y1', p1.cy);
+        line.setAttribute('x2', p2.cx); line.setAttribute('y2', p2.cy);
+        line.setAttribute('stroke', color); line.setAttribute('stroke-width', '3.5');
+        beamLayer.appendChild(line);
+      });
+    }
+
+    function animateBoardBuild(hexKey, color, labelText) {
+      const pt = centers[hexKey];
+      if (!pt) return;
+      const fx = document.getElementById('fxLayer');
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('cx', pt.cx); ring.setAttribute('cy', pt.cy); ring.setAttribute('r', '10');
+      ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', color);
+      ring.setAttribute('class', 'rival-build-ring');
+
+      const pill = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const bx = Math.max(70, Math.min(940, pt.cx - 95)), by = Math.max(16, pt.cy - 34);
+      pill.innerHTML = `
+        <rect x="${bx}" y="${by}" width="190" height="20" rx="5" fill="#0f172a" opacity="0.92"/>
+        <text x="${bx + 95}" y="${by + 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${labelText}</text>`;
+      fx.appendChild(ring); fx.appendChild(pill);
+      setTimeout(() => { ring.remove(); pill.remove(); }, 2300);
+    }
+
+    function simulateRivalExpansion() {
+      const rivals = Object.keys(factions).filter(id => id !== mySeat && !factions[id].mergedInto);
+      if (!rivals.length) return;
+      const rId = rivals[Math.floor(Math.random() * rivals.length)];
+      const rf = factions[rId];
+      const adj = Array.from(getAdjacentSetFor(rId));
+      if (adj.length > 0) {
+        const pick = adj[Math.floor(Math.random() * adj.length)];
+        const spec = getRegionSpec(pick);
+        hubs[pick] = { name: `${rf.name} Data Center (${spec.region})`, tag: rf.first, owner: rId, color: rf.color, soft: rf.soft };
+        renderHexMap();
+        animateBoardBuild(pick, rf.color, `${rf.first} built Data Center (+${spec.comp})`);
+        document.getElementById('liveActivityPill').textContent = `${rf.first} built a Data Center in ${spec.region}!`;
+      }
+    }
+
+    function updateInspector() {
+      const hub = hubs[selectedKey], isLand = landSet.has(selectedKey);
+      const adjSet = getAdjacentSetFor(mySeat), isAdj = adjSet.has(selectedKey);
+      const spec = getRegionSpec(selectedKey), cost = spec.cost;
+      document.getElementById('tileCoord').textContent = spec.region;
+      const btn = document.getElementById('buildDataCenterBtn'), pill = document.getElementById('tileStatusPill');
+
+      if (hub) {
+        document.getElementById('tileName').textContent = hub.name;
+        pill.textContent = hub.owner === mySeat ? 'Yours' : 'Occupied';
+        pill.className = 'text-[11px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-700 shrink-0';
+        document.getElementById('tileDesc').textContent = spec.note;
+        btn.textContent = 'Occupied';
+        btn.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed shrink-0';
+      } else if (isLand && isAdj) {
+        document.getElementById('tileName').textContent = frontierNames[selectedKey] || spec.region;
+        pill.textContent = funds >= cost ? 'Ready' : `Need $${cost}B`;
+        pill.className = funds >= cost ? 'text-[11px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 shrink-0' : 'text-[11px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800 shrink-0';
+        document.getElementById('tileDesc').textContent = spec.note;
+        btn.textContent = funds >= cost ? `Build Data Center (-$${cost}B)` : `Need $${cost}B`;
+        btn.className = funds >= cost ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer hover:bg-emerald-700 shrink-0' : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed shrink-0';
+      } else if (isLand) {
+        document.getElementById('tileName').textContent = frontierNames[selectedKey] || spec.region;
+        pill.textContent = 'Not Adjacent';
+        pill.className = 'text-[11px] px-1.5 py-0.5 rounded font-bold bg-slate-200 text-slate-600 shrink-0';
+        document.getElementById('tileDesc').textContent = `${spec.note} — Expand adjacent green + Build plots closer first!`;
+        btn.textContent = 'Too Far';
+        btn.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed shrink-0';
+      } else {
+        document.getElementById('tileName').textContent = 'Ocean Cable Route';
+        pill.textContent = 'Ocean';
+        pill.className = 'text-[11px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-500 shrink-0';
+        document.getElementById('tileDesc').textContent = 'Click a pulsing green + Build land plot next to your territory!';
+        btn.textContent = 'Ocean';
+        btn.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed shrink-0';
+      }
+    }
+
+    document.getElementById('buildDataCenterBtn').addEventListener('click', () => {
+      const spec = getRegionSpec(selectedKey), cost = spec.cost, adjSet = getAdjacentSetFor(mySeat);
+      if (gameOver || !adjSet.has(selectedKey) || funds < cost) return;
+      const f = factions[mySeat];
+      funds = Number((funds - cost).toFixed(1)); compute += spec.comp; trust = Math.min(100, trust + spec.trustBonus);
+      hubs[selectedKey] = { name: `${f.name} Data Center (${spec.region})`, tag: f.first, owner: mySeat, color: f.color, soft: f.soft };
+      document.getElementById('tvTitle').textContent = `${f.name} opens a new Data Center in ${spec.region} (+${spec.comp} Compute)!`;
+      renderHexMap(); animateBoardBuild(selectedKey, f.color, `${f.first} built Data Center (+${spec.comp})`); updateInspector(); renderStats();
+    });
+
+    // === 3 SIMPLE, ZERO-ACRONYM ACTION BUTTONS ===
+    const decisionDefs = [
+      { kind: 'raise', title: '1. Pitch Investors for Cash', cost: 0, gainText: '+$12B Funds • +20 Talent' },
+      { kind: 'pace', title: '2. Pace the Frontier', cost: 0, gainText: '+18% Public Trust (Calms fears)' },
+      { kind: 'honeypot', title: '3. Sneaky Talent Poach', cost: 4, gainText: '+40 Talent & +6% Breakthrough (Spicy!)' }
+    ];
+
+    function renderDecisionDeck() {
+      const container = document.getElementById('decisionCards'); container.innerHTML = '';
+      decisionDefs.forEach(d => {
+        const canAfford = funds >= d.cost && !gameOver;
+        const card = document.createElement('button');
+        card.className = canAfford
+          ? 'text-left px-2.5 py-1.5 rounded-xl border-2 border-emerald-400 bg-white hover:bg-emerald-50/50 cursor-pointer transition flex flex-col justify-between'
+          : 'text-left px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed flex flex-col justify-between';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-extrabold text-slate-900 truncate">${d.title}</span>
+            <span class="text-[9px] px-1.5 rounded font-black shrink-0 ${canAfford ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}">
+              ${canAfford ? 'Ready' : `$${d.cost}B`}
+            </span>
+          </div>
+          <div class="text-[10px] font-semibold text-blue-800 truncate">${d.gainText}</div>`;
+        card.addEventListener('click', () => { if (canAfford) triggerDecision(d.kind); });
+        container.appendChild(card);
+      });
+    }
+
+    function triggerDecision(k) {
+      const f = factions[mySeat];
+      if (k === 'raise') { funds += (mySeat === 'openai' ? 16 : 12); talent += 20; board = Math.min(100, board + 6); document.getElementById('tvTitle').textContent = `${f.leader} raises a huge Investor funding round!`; }
+      if (k === 'pace') { trust = Math.min(100, trust + 18); board = Math.max(0, board - 4); document.getElementById('tvTitle').textContent = `${f.name} slows down to check safety — Public Trust +18%!`; }
+      if (k === 'honeypot') {
+        funds -= 4;
+        if (Math.random() < 0.42) {
+          trust = Math.max(0, trust - 24); board = Math.max(0, board - 20);
+          document.getElementById('tvTitle').textContent = `SCANDAL: ${f.name}'s secret talent-poaching party leaked to the press!`;
+          document.getElementById('paperHeadline').textContent = `SECRET PARTY SCANDAL ROCKS ${f.name.toUpperCase()}`;
+        } else {
+          talent += 40; breakthrough = Math.min(100, breakthrough + 6);
+          document.getElementById('tvTitle').textContent = `${f.name} poaches 40 star researchers with free hoodies & bonuses!`;
+        }
+      }
+      ed += 1; document.getElementById('paperEd').textContent = ed;
+      updateInspector(); renderStats();
+    }
+
+    // === 20-NODE 5-STAGE LITERATURE REVIEW SKILL TREE (4 DOMAINS: FINANCE, CODING, MATHEMATICS, EMPATHY) ===
+    function isSkillPrereqMet(s) { return s.reqs.every(reqId => skills.find(p => p.id === reqId)?.unlocked); }
+
+    function renderInlineTechTree() {
+      document.getElementById('inlineResearchReadout').textContent = research;
+      const svg = document.getElementById('inlineTreeSvg');
+      svg.innerHTML = '';
+      const NW = 194, NH = 46, X_GAP = 224, Y_GAP = 55, PAD_X = 10, PAD_Y = 6;
+      function posOf(s) { return { x: PAD_X + s.col * X_GAP, y: PAD_Y + s.row * Y_GAP }; }
+
+      skills.forEach(child => {
+        const cp = posOf(child);
+        child.reqs.forEach(reqId => {
+          const parent = skills.find(p => p.id === reqId);
+          if (!parent) return;
+          const pp = posOf(parent);
+          const x1 = pp.x + NW, y1 = pp.y + NH / 2, x2 = cp.x, y2 = cp.y + NH / 2, mx = (x1 + x2) / 2;
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', child.unlocked ? '#059669' : parent.unlocked ? '#0d9488' : '#cbd5e1');
+          path.setAttribute('stroke-width', parent.unlocked ? '2.5' : '1.5');
+          if (!parent.unlocked) path.setAttribute('stroke-dasharray', '4 3');
+          svg.appendChild(path);
+        });
+      });
+
+      skills.forEach(s => {
+        const { x, y } = posOf(s);
+        const prereqOk = isSkillPrereqMet(s);
+        const canUnlock = !s.unlocked && prereqOk && research >= s.cost && !gameOver;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.style.cursor = canUnlock ? 'pointer' : 'default';
+
+        const fill = s.unlocked ? '#ecfdf5' : '#ffffff';
+        const stroke = s.unlocked ? '#059669' : canUnlock ? '#0d9488' : prereqOk ? '#94a3b8' : '#cbd5e1';
+        const sw = s.unlocked || canUnlock ? '2.2' : '1.2';
+        const badgeBg = s.unlocked ? '#059669' : canUnlock ? '#0d9488' : '#e2e8f0';
+        const badgeFg = s.unlocked || canUnlock ? '#ffffff' : '#475569';
+        const badgeTxt = s.unlocked ? 'Done' : `${s.cost}`;
+
+        g.innerHTML = `
+          <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${prereqOk || s.unlocked ? '1' : '0.58'}"/>
+          <text x="${x + 8}" y="${y + 18}" font-size="10.5" font-weight="800" fill="#0f172a">${s.name}</text>
+          <text x="${x + 8}" y="${y + 34}" font-size="9.5" font-weight="600" fill="#475569">${s.sub}</text>
+          <rect x="${x + NW - 38}" y="${y + 6}" width="32" height="15" rx="4" fill="${badgeBg}"/>
+          <text x="${x + NW - 22}" y="${y + 16.5}" text-anchor="middle" font-size="9" font-weight="800" fill="${badgeFg}">${badgeTxt}</text>`;
+
+        g.addEventListener('click', () => {
+          if (!canUnlock) return;
+          research -= s.cost; s.unlocked = true;
+          breakthrough = Math.min(100, breakthrough + s.brk);
+          compute += s.comp;
+          trust = Math.min(100, Math.max(0, trust + s.trust));
+          document.getElementById('tvTitle').textContent = `${factions[mySeat].name} unlocks "${s.name}"!`;
+          document.getElementById('paperHeadline').textContent = `${factions[mySeat].name.toUpperCase()} MASTERED ${s.name.toUpperCase()}`;
+          renderHexMap(); updateInspector(); renderStats();
+        });
+        svg.appendChild(g);
+      });
+    }
+
+    function renderThoughts() {
+      const feed = document.getElementById('thoughtFeed'); feed.innerHTML = '';
+      Object.entries(factions).forEach(([id, f]) => {
+        const isMe = id === mySeat, isMerged = f.mergedInto === mySeat;
+        const thought = isMe ? 'Building Data Centers & researching Literature Reviews.' : isMerged ? `Merged with ${factions[mySeat].first}!` : f.thoughts[thoughtTick % f.thoughts.length];
+        const row = document.createElement('div');
+        row.className = `w-full min-w-0 overflow-hidden rounded-lg border px-1.5 py-1 flex items-center gap-2 min-h-0 ${isMe ? 'bg-amber-50/80 border-amber-400' : isMerged ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'}`;
+        row.innerHTML = `
+          ${civ5MedallionSvg(f, 'w-7 h-7')}
+          <div class="min-w-0 flex-1 overflow-hidden">
+            <div class="flex items-center justify-between gap-1 min-w-0">
+              <span class="text-[11px] font-extrabold text-slate-900 truncate min-w-0">${f.first} • ${f.name}</span>
+              ${isMe ? '<span class="text-[10px] px-1.5 rounded bg-amber-600 text-white font-bold shrink-0">YOU</span>'
+                : isMerged ? '<span class="text-[10px] px-1.5 rounded bg-emerald-600 text-white font-bold shrink-0">MERGED</span>'
+                : `<button class="merge-btn text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold text-blue-700 cursor-pointer hover:bg-blue-50 shrink-0 whitespace-nowrap" data-id="${id}">Call / Merge</button>`}
+            </div>
+            <p class="text-[10.5px] text-slate-600 truncate w-full">"${thought}"</p>
+          </div>`;
+        feed.appendChild(row);
+      });
+      feed.querySelectorAll('.merge-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          pendingCallPartner = b.dataset.id;
+          openVideoCall(`Pitch Company Merger to ${factions[pendingCallPartner].leader} (${factions[pendingCallPartner].name})`);
+        });
+      });
+    }
+
+    function executeMerger(partnerId) {
+      const pf = factions[partnerId], mf = factions[mySeat];
+      pf.mergedInto = mySeat;
+      Object.values(hubs).forEach(h => {
+        if (h.owner === partnerId) { h.owner = mySeat; h.color = mf.color; h.soft = mf.soft; h.tag = mf.first; }
+      });
+      mergerBeams.push([mf.hqHex, pf.hqHex, mf.color]);
+      compute += Math.round(pf.compute * 0.5); talent += Math.round(pf.talent * 0.5); trust = Math.max(0, trust - 6);
+      document.getElementById('tvTitle').textContent = `MEGA-MERGER: ${mf.name} and ${pf.name} join forces!`;
+      document.getElementById('paperHeadline').textContent = `${mf.first.toUpperCase()} & ${pf.first.toUpperCase()} ANNOUNCE SURPRISE MERGER`;
+      renderHexMap(); animateBoardBuild(pf.hqHex, mf.color, `Merged with ${pf.first}!`); updateInspector(); renderThoughts(); renderStats();
+    }
+
+    function renderStats() {
+      const yr = 2026 + Math.floor(monthIndex / 12);
+      const mo = monthNames[monthIndex % 12];
+      document.getElementById('dateLabel').textContent = `${mo} ${yr} (${monthIndex + 1}/120)`;
+      document.getElementById('rFunds').textContent = `$${funds.toFixed(1)}B`;
+      document.getElementById('rTalent').textContent = talent;
+      document.getElementById('rCompute').textContent = compute;
+      document.getElementById('rResearch').textContent = research;
+      document.getElementById('rTrust').textContent = `${trust}%`;
+      document.getElementById('rBoard').textContent = `${board}%`;
+      document.getElementById('rBreakthrough').textContent = `${breakthrough}%`;
+
+      const banner = document.getElementById('crisisBanner'), txt = document.getElementById('crisisText');
+      if (funds <= 0) { gameOver = true; banner.classList.remove('hidden'); txt.textContent = 'GAME OVER — BANKRUPT! Investors refused to fund another round.'; }
+      else if (trust <= 0) { gameOver = true; banner.classList.remove('hidden'); txt.textContent = 'GAME OVER — PUBLIC UPRISING! Public Trust hit 0% and protesters shut down your Data Centers.'; }
+      else if (board <= 0) { gameOver = true; banner.classList.remove('hidden'); txt.textContent = 'GAME OVER — BOARDROOM COUP! Board Trust hit 0% and your Board replaced you on Live TV.'; }
+      else if (breakthrough >= 100) { gameOver = true; banner.classList.remove('hidden'); txt.textContent = 'YOU WON THE GREAT AI RACE! 100% Superintelligence Breakthrough achieved!'; }
+      else if (monthIndex >= 119) { gameOver = true; banner.classList.remove('hidden'); txt.textContent = `DECEMBER 2035 REACHED! Final Breakthrough: ${breakthrough}% • Public Trust: ${trust}%`; }
+      else if (funds <= 4 || trust <= 25 || board <= 25) { banner.classList.remove('hidden'); txt.textContent = 'WARNING: Funds, Public Trust, or Board Trust dangerously low! Pace the Frontier or Video Call the Board!'; }
+      else { banner.classList.add('hidden'); }
+
+      renderDecisionDeck();
+      renderInlineTechTree();
+    }
+
+    function startGame(id) {
+      mySeat = id;
+      const f = factions[id];
+      funds = f.funds; talent = f.talent; compute = f.compute; research = 90; trust = f.trust; board = 80; breakthrough = f.breakthrough;
+      monthIndex = 0; ed = 1; gameOver = false; modalPaused = false; zoom = 1; panX = 0; panY = 0;
+      skills.forEach(s => { s.unlocked = false; });
+      resetHubs();
+      const firstAdj = Array.from(getAdjacentSetFor(mySeat))[0];
+      selectedKey = firstAdj || f.hqHex;
+      document.getElementById('selectScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      applyPanZoom(); renderChosenHeroBadge(); renderHexMap(); updateInspector(); renderThoughts(); renderStats();
+    }
+
+    // === MONTHLY ITERATIONS (10 YEARS x 12 MONTHS = 120 STEPS, ~2.5s PER MONTH) ===
+    setInterval(() => {
+      if (gameOver || modalPaused || document.getElementById('gameScreen').classList.contains('hidden')) return;
+      monthIndex = Math.min(119, monthIndex + 1);
+
+      let mult = mySeat === 'deepseek' ? 1.3 : 1, techIncome = 0;
+      skills.forEach(s => { if (s.unlocked) { mult *= s.mult; techIncome += s.rev; } });
+      research += Math.round(((compute * talent) / 620) * mult);
+      if (skills.find(s => s.id === 'self_improve')?.unlocked) breakthrough = Math.min(100, breakthrough + 1);
+
+      const monthlyNet = (mySeat === 'nvidia' ? 0.6 : 0.2) + techIncome - 0.3;
+      funds = Number((funds + monthlyNet).toFixed(1));
+
+      if (monthIndex % 3 === 0) {
+        thoughtTick += 1;
+        simulateRivalExpansion();
+        renderThoughts();
+      }
+      updateInspector(); renderStats();
+    }, 2500);
+
+    document.getElementById('resetBtn').addEventListener('click', () => startGame(mySeat));
+
+    const videoModal = document.getElementById('videoCallModal');
+    function openVideoCall(title) {
+      modalPaused = true;
+      document.getElementById('callTargetTitle').textContent = title;
+      document.getElementById('sincerityReadout').textContent = '-- / 100';
+      document.getElementById('sincerityBar').style.width = '0%';
+      videoModal.classList.remove('hidden');
+    }
+    document.getElementById('openBoardCallBtn').addEventListener('click', () => { pendingCallPartner = null; openVideoCall('Board of Directors Call'); });
+    document.getElementById('emergencyCallBtn').addEventListener('click', () => { pendingCallPartner = null; openVideoCall('Emergency Crisis Call'); });
+    document.getElementById('closeCallBtn').addEventListener('click', () => { videoModal.classList.add('hidden'); modalPaused = false; });
+
+    document.getElementById('simSincereBtn').addEventListener('click', () => {
+      document.getElementById('sincerityReadout').textContent = '88 / 100 (Sincere)';
+      document.getElementById('sincerityBar').className = 'h-full bg-emerald-600 transition-all duration-300';
+      document.getElementById('sincerityBar').style.width = '88%';
+      if (pendingCallPartner && !factions[pendingCallPartner].mergedInto) {
+        document.getElementById('sincerityNote').textContent = `Convincing pitch! ${factions[pendingCallPartner].name} agreed to MERGE Data Centers with you!`;
+        executeMerger(pendingCallPartner);
+      } else {
+        document.getElementById('sincerityNote').textContent = 'Steady eye contact + calm tone → +18% Public Trust, +20% Board Trust, +$6B Funds!';
+        trust = Math.min(100, trust + 18); board = Math.min(100, board + 20); funds += 6; renderStats();
+      }
+    });
+    document.getElementById('simShadyBtn').addEventListener('click', () => {
+      document.getElementById('sincerityReadout').textContent = '24 / 100 (Shady)';
+      document.getElementById('sincerityBar').className = 'h-full bg-rose-600 transition-all duration-300';
+      document.getElementById('sincerityBar').style.width = '24%';
+      document.getElementById('sincerityNote').textContent = 'Caught smirking & dodging → Rejected, -12% Public Trust & Board Trust!';
+      trust = Math.max(0, trust - 12); board = Math.max(0, board - 12); renderStats();
+    });
+
+    document.getElementById('muteVoiceBtn').addEventListener('click', (e) => {
+      const on = e.target.textContent.includes('ON');
+      e.target.textContent = on ? 'Voice: Muted' : 'Voice: ON';
+    });
+
+    const mapViewport = document.getElementById('mapViewport');
+    mapViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoom = Math.max(0.85, Math.min(2.8, zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
+      applyPanZoom();
+    }, { passive: false });
+    mapViewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      isDragging = true; dragStartX = e.clientX - panX; dragStartY = e.clientY - panY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX; panY = e.clientY - dragStartY;
+      applyPanZoom();
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    document.getElementById('zoomInBtn').addEventListener('click', () => { zoom = Math.min(2.8, zoom * 1.25); applyPanZoom(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { zoom = Math.max(0.85, zoom * 0.8); applyPanZoom(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', () => { zoom = 1; panX = 0; panY = 0; applyPanZoom(); });
+  </script>
+</body>
+</html>

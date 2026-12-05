@@ -1,0 +1,7 @@
+node_modules
+.next
+.env.local
+.git
+mockup_reference.html
+HACKATHON_SPEC.md
+HANDOFF.md
