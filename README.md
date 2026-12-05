@@ -3,6 +3,8 @@
 > **Six AI Titans • Ten Years • 120 Monthly Turns • One Singularity**
 > *Civilization V* + *Risk* grand strategy meets Silicon Valley satire — powered end-to-end by **Google Gemini** (`gemini-3.5-flash-lite`, `gemini-2.5-flash-preview-tts`, and multimodal webcam vision).
 
+🎥 **[Watch the Live Gameplay Walkthrough Video (Google Drive)](https://drive.google.com/file/d/1bsNvs4nS3JvtoGBfDORxbjOKdCmnG5ra/view?usp=sharing)**
+
 ![Title Screen](docs/screenshots/01-title.png)
 
 ---
@@ -74,6 +76,7 @@
 
 ---
 
-## Civilization V Launch Trailer Adaptation
+## Demo Walkthrough & Civilization V Launch Trailer
 
-See [TRAILER_STORYBOARD.md](./TRAILER_STORYBOARD.md) for the complete 7-scene shot-by-shot adaptation of the *Sid Meier's Civilization V* Launch Trailer for **The Great AI Race**.
+- **Live Gameplay Walkthrough Video:** https://drive.google.com/file/d/1bsNvs4nS3JvtoGBfDORxbjOKdCmnG5ra/view?usp=sharing
+- **Civ V Launch Trailer Storyboard:** See [TRAILER_STORYBOARD.md](./TRAILER_STORYBOARD.md) for the complete 7-scene shot-by-shot adaptation of the *Sid Meier's Civilization V* Launch Trailer for **The Great AI Race**.
